@@ -26,7 +26,9 @@ The images for the server are built by GitHub Actions (`.github/workflows/images
 `.../frontend`. The server pulls them by digest and never builds. Every build upgrades the Debian
 packages that have a security fix and removes pip, and CI also rebuilds every Monday at 05:00 UTC
 without a change, so a fix reaches the images within a week (#40). server-infra's image scan checks
-each new digest before Renovate merges it there.
+each new digest before Renovate merges it there. GitHub pauses a scheduled workflow in a public
+repository after 60 days without a commit; Renovate's merges usually keep it running, and the
+Actions tab shows a paused one.
 
 The dashboard is then at http://localhost:8501 and shows a sector menu and one chart per selected
 stock. The backend has no published port; its API is only
