@@ -2,12 +2,15 @@
 # Builds the backend and frontend images, smoke-tests them the way the server runs them, and on master
 # pushes them to GHCR as public packages. The server pulls them by digest and never builds
 # (server-infra ADR-0003). No secret enters an image or its build.
+# The weekly run rebuilds without a change, so Debian's security fixes reach the images (#40).
 name: Images
 
 "on":
   pull_request:
   push:
     branches: [master]
+  schedule:
+    - cron: "0 5 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -32,6 +35,7 @@ jobs:
           context: backend
           load: true
           tags: smoke/backend
+          build-args: CACHE_BUST=${{ github.run_id }}-${{ github.run_attempt }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
@@ -41,6 +45,7 @@ jobs:
           context: frontend
           load: true
           tags: smoke/frontend
+          build-args: CACHE_BUST=${{ github.run_id }}-${{ github.run_attempt }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
@@ -60,8 +65,10 @@ jobs:
       - name: Push the tested images
         if: github.event_name != 'pull_request'
         run: |
+          # A weekly rebuild of the same commit is a different image, so it does not overwrite sha-<commit>.
+          tags=(master); [ "$GITHUB_EVENT_NAME" = schedule ] || tags+=("sha-$GITHUB_SHA")
           for part in backend frontend; do
-            for tag in master "sha-$GITHUB_SHA"; do
+            for tag in "${tags[@]}"; do
               docker tag "smoke/$part" "$REGISTRY_PATH/$part:$tag"
               docker push --quiet "$REGISTRY_PATH/$part:$tag"
             done
