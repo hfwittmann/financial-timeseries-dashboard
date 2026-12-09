@@ -23,7 +23,10 @@ After that the backend refreshes the data every day at 09:00 (UTC, the container
 
 The images for the server are built by GitHub Actions (`.github/workflows/images.yml`), checked by
 `scripts/smoke-test.sh` and pushed to `ghcr.io/hfwittmann/financial-timeseries-dashboard/backend` and
-`.../frontend`. The server pulls them by digest and never builds.
+`.../frontend`. The server pulls them by digest and never builds. Every build upgrades the Debian
+packages that have a security fix and removes pip, and CI also rebuilds every Monday at 05:00 UTC
+without a change, so a fix reaches the images within a week (#40). server-infra's image scan checks
+each new digest before Renovate merges it there.
 
 The dashboard is then at http://localhost:8501 and shows a sector menu and one chart per selected
 stock. The backend has no published port; its API is only
