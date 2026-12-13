@@ -1,9 +1,9 @@
 ---
 # Builds the backend and frontend images, smoke-tests them the way the server runs them, and on master
 # pushes them to GHCR as public packages. Only a run on master pushes: a manual run on another branch
-# builds and smoke-tests but leaves the `master` tag alone, which Renovate in server-infra follows
-# (#43). The server pulls them by digest and never builds (server-infra ADR-0003). No secret enters
-# an image or its build.
+# builds and smoke-tests but leaves the `master` tag alone. Renovate in server-infra follows that tag
+# (#43). The server pulls the images by digest and never builds (server-infra ADR-0003). No secret
+# enters an image or its build.
 # The weekly run rebuilds without a change, so Debian's security fixes reach the images (#40).
 name: Images
 
