@@ -2,9 +2,11 @@
 # Smoke test of the two images, run the way the server runs them: read-only root filesystem, no
 # capabilities, no-new-privileges, no code mounted from the host, settings only from the environment.
 #   scripts/smoke-test.sh BACKEND_IMAGE FRONTEND_IMAGE
-# Runs the pipeline once (needs the internet), starts both containers and checks that the dashboard
-# reaches the backend. Exit 0 when every check passes. If no data was fetched because the data source
-# answered HTTP 429, the test stops there with a message to rerun the job.
+# Runs the pipeline once (needs the internet for the prices from Yahoo), starts both containers and
+# checks that the dashboard reaches the backend. The DAX member list comes from the snapshot in the
+# image, not from Wikipedia, which refuses CI runners (HTTP 429). Exit 0 when every check passes. If
+# no prices were fetched because Yahoo answered HTTP 429, the test stops there with a message to rerun
+# the job.
 set -uo pipefail
 backend="$1"; frontend="$2"
 run_id="smoke-$$"
@@ -35,16 +37,18 @@ done
 
 # 2. The pipeline fills the data volume (the daily 09:00 job runs the same command).
 backend_run=(docker run --rm "${hardening[@]}" --tmpfs /app/logs -v "$run_id-data:/app/data"
-  -e PYTHONPATH=. "$backend")
+  -e PYTHONPATH=. -e DAX_TICKER_SOURCE=snapshot "$backend")
 # The README tells people to look for this line, so the test looks for it too.
 if timeout 1200 "${backend_run[@]}" kedro run >"$log" 2>&1 && grep -q 'Pipeline execution completed' "$log"; then
   ok "kedro run finished"
 else bad "kedro run failed: $(tail -20 "$log")"; fi
+grep -q 'Ticker list from the snapshot' "$log" \
+  && ok "ticker list from the snapshot, Wikipedia not asked" || bad "ticker list not from the snapshot"
 fetched="$(grep -c 'Successfully fetched' "$log")"
-# The data source sometimes answers 429 ("We suspect this request is automated"). With no data the
+# Yahoo sometimes refuses CI runners (HTTP 429, "Too Many Requests", "Rate limited"). With no data the
 # checks below can only fail, and they read like broken code, so say what happened and stop.
-if [ "$fetched" -eq 0 ] && grep -q -E 'HTTP Error 429|suspect this request' "$log"; then
-  bad "data source refused the fetch (HTTP 429): not a code fault, rerun the job"
+if [ "$fetched" -eq 0 ] && grep -q -E 'HTTP Error 429|Too Many Requests|Rate limited' "$log"; then
+  bad "Yahoo refused the fetch (HTTP 429): not a code fault, rerun the job"
   exit "$fail"
 fi
 [ "$fetched" -gt 0 ] && ok "price data fetched for $fetched stocks" || bad "no price data fetched: $(grep -m3 -i error "$log")"
