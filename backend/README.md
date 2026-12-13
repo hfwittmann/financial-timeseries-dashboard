@@ -35,15 +35,18 @@ You can run your Kedro project with:
 kedro run
 ```
 
-## How to test your Kedro project
+## How to test the backend
 
-Have a look at the file `src/tests/test_run.py` for instructions on how to write your tests. You can run your tests as follows:
+The tests are plain pytest files in `kedro-backend/src/tests/`. pytest and pytest-cov are not
+project dependencies (the images do not need them), so `uv run --with` fetches them for the run.
+From `backend/kedro-backend`:
 
 ```
-kedro test
+uv run --project .. --with pytest --with pytest-cov python -m pytest
 ```
 
-To configure the coverage threshold, go to the `.coveragerc` file.
+There is no `kedro test`: the Kedro project template that provided it is gone. CI does not run
+these tests; the image smoke test (`scripts/smoke-test.sh`) is what CI runs against the backend.
 
 ## How to work with Kedro and notebooks
 

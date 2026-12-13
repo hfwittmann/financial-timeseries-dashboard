@@ -1,3 +1,5 @@
+from io import StringIO
+
 import pandas as pd
 import subprocess
 from src.backend.pipelines.api_pipeline.utils.getPlots import getPlot
@@ -52,7 +54,7 @@ class Stockticker_provider:
 
             tickers = pd.read_csv(f"data/01_raw/tickers.csv").set_index("Ticker")
 
-            company_timeseries = pd.read_json(myData["dataframe"])
+            company_timeseries = pd.read_json(StringIO(myData["dataframe"]))
             performance_data = company_timeseries.set_index("Date")
             performance_data.sort_index(ascending=True, inplace=True)
 
