@@ -10,7 +10,8 @@ pinned digests) lives in `hfwittmann/server-infra`. This repo is public, so noth
   Only a run on master then pushes the tested images: a merge to master, the Monday 05:00 UTC
   rebuild, and a manual run started on master. A pull request, or a manual run on another branch,
   builds and smoke-tests but pushes nothing, so the `master` tag stays what master built (#43;
-  untried until a manual run on a branch is checked).
+  checked 2026-12-13 with a manual run on a branch, run 49100697914: login and push skipped, both
+  `master` digests unchanged).
   The smoke test runs the real data pipeline, so it needs the internet.
 - **Going live:** a merge here publishes a tested image. Renovate in server-infra moves the pinned
   digests there, its image scan checks each new one, and a playbook run there puts it live
