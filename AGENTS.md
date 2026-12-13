@@ -1,0 +1,17 @@
+# Agent instructions
+
+The DAX dashboard: a backend (a Kedro pipeline with the daily data run, plus the API) and a Streamlit
+frontend. The images are served from the netcup server; the server side (containers, Traefik route,
+pinned digests) lives in `hfwittmann/server-infra`. This repo is public, so nothing private goes in.
+
+- **The default branch is `master`**, not `main`. Branch from it and open pull requests against it.
+- **Running it locally and what the images contain:** `README.md`.
+- **Images:** `.github/workflows/images.yml` builds both, runs `scripts/smoke-test.sh` on them and
+  pushes the tested images only from master and from the Monday 05:00 UTC rebuild, never from a pull
+  request. The smoke test runs the real data pipeline, so it needs the internet.
+- **Going live:** a merge here publishes a tested image. Renovate in server-infra moves the pinned
+  digests there, its image scan checks each new one, and a playbook run there puts it live
+  (server-infra runbooks 9 and 11).
+- **Standards and pull request steps** are server-infra's `CODING_STANDARDS.md` and
+  `docs/agents/issue-tracker.md` (section "Make a pull request"). Every pull request description
+  carries a Mermaid diagram that follows those rules.
