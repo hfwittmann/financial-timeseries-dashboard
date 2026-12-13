@@ -6,6 +6,7 @@ import pandas as pd
 import json
 
 import os
+from pathlib import Path
 import yfinance as yf
 
 from environs import Env
@@ -17,7 +18,7 @@ env = Env()
 env.read_env()
 
 
-def getTickers():
+def _tickers_from_wikipedia():
     # Start : Global configuration  
     # Get Table
     url = "https://en.wikipedia.org/wiki/DAX"
@@ -51,6 +52,30 @@ def getTickers():
     constituents = constituents.loc[:, ~constituents.columns.str.contains("^Unnamed")]
     constituents.ticker_column = ticker_col
     return constituents
+
+
+# The DAX members as Wikipedia listed them on 2026-12-13, shipped with the code. Used when Wikipedia
+# refuses the fetch (it answers HTTP 429 to runs it takes for bots, as on CI), and always when
+# DAX_TICKER_SOURCE=snapshot (the smoke test, so it never depends on Wikipedia). Refresh it with
+# `python -m src.backend.pipelines.getPrepared.nodes --refresh-snapshot` from backend/kedro-backend.
+SNAPSHOT = Path(__file__).with_name("dax_constituents.csv")
+
+
+def _tickers_from_snapshot():
+    constituents = pd.read_csv(SNAPSHOT)
+    constituents.ticker_column = "Ticker"
+    return constituents
+
+
+def getTickers():
+    if env.str("DAX_TICKER_SOURCE", "wikipedia") == "snapshot":
+        log.info("Ticker list from the snapshot (DAX_TICKER_SOURCE=snapshot)")
+        return _tickers_from_snapshot()
+    try:
+        return _tickers_from_wikipedia()
+    except Exception as e:
+        log.warning(f"Wikipedia ticker list failed ({e}); using the snapshot {SNAPSHOT.name}")
+        return _tickers_from_snapshot()
 
 
 def _get_one_stock(stockticker: str):
@@ -148,8 +173,12 @@ def get_Data_AllTickers(constituents):
     return out
 
 if __name__ == "__main__":
-    constituents = getTickers()
-    # Use the stored ticker column name
-    blub = _get_one_stock(constituents[constituents.ticker_column].iloc[0])
-    print(blub)
-    print("success")
+    import sys
+
+    if "--refresh-snapshot" in sys.argv:
+        fresh = _tickers_from_wikipedia()
+        fresh.to_csv(SNAPSHOT, index=False)
+        print(f"{len(fresh)} tickers written to {SNAPSHOT}")
+    else:
+        constituents = getTickers()
+        print(_get_one_stock(constituents[constituents.ticker_column].iloc[0]))
