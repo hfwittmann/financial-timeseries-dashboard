@@ -15,6 +15,27 @@
       "automergeType": "pr"
     },
     {
+      "description": "Major updates open no pull request on their own: Felix ticks them in the Dependency Dashboard (issue #24) to get the PR (decided 2026-12-13, because the major PRs piled up)",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Majors of developer-only tools (lint, formatting, notebooks, tests, pre-commit, GitHub Actions) never ship in the images (uv export --no-dev), so they need no approval and merge by themselves once CI passes. This rule comes after the approval rule so it wins",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["major"],
+      "automerge": true,
+      "automergeType": "pr",
+      "dependencyDashboardApproval": false
+    },
+    {
+      "description": "Same for the Python dev tools (the dev dependency groups of backend and frontend)",
+      "matchDepNames": ["isort", "flake8", "ipython", "black", "nbstripout", "pytest", "pytest-*", "pre-commit", "pre-commit-*"],
+      "matchUpdateTypes": ["major"],
+      "automerge": true,
+      "automergeType": "pr",
+      "dependencyDashboardApproval": false
+    },
+    {
       "description": "A new Python 3.x (the image and requires-python) can break code, though Renovate calls it minor: it waits for Felix",
       "matchDepNames": ["python"],
       "matchUpdateTypes": ["minor"],
