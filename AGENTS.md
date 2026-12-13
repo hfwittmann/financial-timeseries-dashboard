@@ -6,9 +6,10 @@ pinned digests) lives in `hfwittmann/server-infra`. This repo is public, so noth
 
 - **The default branch is `master`**, not `main`. Branch from it and open pull requests against it.
 - **Running it locally and what the images contain:** `README.md`.
-- **Images:** `.github/workflows/images.yml` builds both, runs `scripts/smoke-test.sh` on them and
-  pushes the tested images only from master and from the Monday 05:00 UTC rebuild, never from a pull
-  request. The smoke test runs the real data pipeline, so it needs the internet.
+- **Images:** `.github/workflows/images.yml` builds both and runs `scripts/smoke-test.sh` on them.
+  Every run except a pull request then pushes the tested images: a merge to master, the Monday
+  05:00 UTC rebuild, and a manual run, which pushes the `master` tag from whatever branch it ran
+  on. The smoke test runs the real data pipeline, so it needs the internet.
 - **Going live:** a merge here publishes a tested image. Renovate in server-infra moves the pinned
   digests there, its image scan checks each new one, and a playbook run there puts it live
   (server-infra runbooks 9 and 11).
