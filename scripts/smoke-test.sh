@@ -3,7 +3,8 @@
 # capabilities, no-new-privileges, no code mounted from the host, settings only from the environment.
 #   scripts/smoke-test.sh BACKEND_IMAGE FRONTEND_IMAGE
 # Runs the pipeline once (needs the internet), starts both containers and checks that the dashboard
-# reaches the backend. Exit 0 when every check passes.
+# reaches the backend. Exit 0 when every check passes. If the data source answers HTTP 429 the test
+# stops there with a message to rerun the job.
 set -uo pipefail
 backend="$1"; frontend="$2"
 run_id="smoke-$$"
@@ -39,6 +40,12 @@ backend_run=(docker run --rm "${hardening[@]}" --tmpfs /app/logs -v "$run_id-dat
 if timeout 1200 "${backend_run[@]}" kedro run >"$log" 2>&1 && grep -q 'Pipeline execution completed' "$log"; then
   ok "kedro run finished"
 else bad "kedro run failed: $(tail -20 "$log")"; fi
+# The data source sometimes answers 429 ("We suspect this request is automated"). The checks below
+# can only fail after that, and they read like broken code, so say what happened and stop.
+if grep -q -E 'HTTP Error 429|suspect this request' "$log"; then
+  bad "data source refused the fetch (HTTP 429): not a code fault, rerun the job"
+  exit "$fail"
+fi
 fetched="$(grep -c 'Successfully fetched' "$log")"
 [ "$fetched" -gt 0 ] && ok "price data fetched for $fetched stocks" || bad "no price data fetched: $(grep -m3 -i error "$log")"
 
