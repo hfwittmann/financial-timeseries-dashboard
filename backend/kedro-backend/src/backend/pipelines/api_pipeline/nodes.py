@@ -56,7 +56,7 @@ class Stockticker_provider:
 
             company_timeseries = pd.read_json(StringIO(myData["dataframe"]))
             performance_data = company_timeseries.set_index("Date")
-            performance_data.sort_index(ascending=True, inplace=True)
+            performance_data = performance_data.sort_index(ascending=True)
 
             myplot = getPlot(
                 plottype=plottype,
