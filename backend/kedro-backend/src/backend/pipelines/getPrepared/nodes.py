@@ -156,13 +156,15 @@ def _get_one_stock(stockticker: str):
           if performance_data.empty:
               performance_data = mydata.filter(items=["Open", "Close"])
 
-          performance_data.reset_index(inplace=True)
+          performance_data = performance_data.reset_index()
 
           out = {
               "stockticker": successful_ticker,
               "original_ticker": stockticker,
               "status": "success",
-              "dataframe": performance_data.to_json(),
+              # ISO dates: pandas 3 deprecates the old epoch default. The API reads both, so files an
+              # older run wrote stay readable until the next run replaces them.
+              "dataframe": performance_data.to_json(date_format="iso"),
               "rows": len(performance_data)
           }
 
