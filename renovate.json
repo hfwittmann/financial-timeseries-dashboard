@@ -42,9 +42,9 @@
       "automerge": false
     },
     {
-      "description": "Python stays on 3.13 for now: 3.15 failed (#23: lz4 had no wheel for it). Raise this when the next step is planned",
+      "description": "Python stays on 3.14 for now (3.14 done 2026-12-14, #30; 3.15 failed earlier, #23: lz4 had no wheel for it). The next step is again taken on purpose: raise this then",
       "matchDepNames": ["python"],
-      "allowedVersions": "<3.14"
+      "allowedVersions": "<3.15"
     }
   ]
 }
