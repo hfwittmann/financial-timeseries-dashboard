@@ -18,6 +18,14 @@ name: Images
 permissions:
   contents: read
 
+# One run per branch: a new run cancels the older one still going. Without this, two merges in quick
+# succession start two runs, and the one that pushes last owns the tag, even when it built the older
+# commit. On 2026-12-13 that happened in arthought-blog (#20's image was overwritten by #44's, and
+# Renovate brought the older image to the server); this repo had the same gap.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   REGISTRY_PATH: ghcr.io/${{ github.repository }}
 
