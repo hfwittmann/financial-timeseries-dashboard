@@ -22,10 +22,14 @@ and `Pipeline execution completed successfully`, with `Successfully fetched data
 After that the backend refreshes the data every day at 09:00 (UTC, the container's time zone).
 
 The list of DAX members comes from Wikipedia's DAX page. When Wikipedia refuses the fetch (it answers
-HTTP 429 to requests it takes for bots), the run uses the snapshot shipped with the code,
+HTTP 429 to requests it takes for bots), the run uses yesterday's list: the last
+`data/01_raw/tickers.csv`, which every run saves (on the server `data/` is a persistent volume). The
+log says `using the saved list` and the file's date. That file counts only if it has a `Ticker`
+column and at least 30 unique tickers; otherwise the run uses the snapshot shipped with the code,
 `backend/kedro-backend/src/backend/pipelines/getPrepared/dax_constituents.csv`, and its log says
-`using the snapshot`. `DAX_TICKER_SOURCE=snapshot` skips Wikipedia altogether; the smoke test sets
-it. After a change in the DAX, refresh the snapshot from `backend/kedro-backend` with
+`using the snapshot`. `DAX_TICKER_SOURCE=snapshot` skips Wikipedia and the saved list and uses only
+the snapshot; the smoke test sets it. After a change in the DAX, refresh the snapshot from
+`backend/kedro-backend` with
 `uv run --project .. python -m src.backend.pipelines.getPrepared.nodes --refresh-snapshot`.
 
 The images for the server are built by GitHub Actions (`.github/workflows/images.yml`), checked by

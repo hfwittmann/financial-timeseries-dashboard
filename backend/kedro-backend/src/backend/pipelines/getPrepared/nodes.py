@@ -6,6 +6,7 @@ import pandas as pd
 import json
 
 import os
+from datetime import datetime
 from pathlib import Path
 import yfinance as yf
 
@@ -54,15 +55,37 @@ def _tickers_from_wikipedia():
     return constituents
 
 
-# The DAX members as Wikipedia listed them on 2026-12-13, shipped with the code. Used when Wikipedia
-# refuses the fetch (it answers HTTP 429 to runs it takes for bots, as on CI), and always when
-# DAX_TICKER_SOURCE=snapshot (the smoke test, so it never depends on Wikipedia). Refresh it with
+# The DAX members as Wikipedia listed them on 2026-12-13, shipped with the code. It is the last resort:
+# used when Wikipedia refuses the fetch (it answers HTTP 429 to runs it takes for bots, as on CI) and
+# there is no usable list saved by an earlier run, and always when DAX_TICKER_SOURCE=snapshot (the smoke
+# test, so it never depends on Wikipedia or on saved state). Refresh it with
 # `python -m src.backend.pipelines.getPrepared.nodes --refresh-snapshot` from backend/kedro-backend.
 SNAPSHOT = Path(__file__).with_name("dax_constituents.csv")
+
+# The list the previous run saved (the Kedro catalog writes the node output `tickers` here). Relative
+# like every other data path: the pipeline runs with the Kedro project directory as cwd. On the server
+# `data/` is a persistent volume, so after a good run this is the list Wikipedia gave then.
+SAVED_TICKERS = Path("data/01_raw/tickers.csv")
+
+# The DAX has 40 members. 30 unique tickers accepts a list that lost a few rows but rejects an empty,
+# cut-off or wrong file.
+MIN_SAVED_TICKERS = 30
 
 
 def _tickers_from_snapshot():
     constituents = pd.read_csv(SNAPSHOT)
+    constituents.ticker_column = "Ticker"
+    return constituents
+
+
+def _tickers_from_saved():
+    """Yesterday's list; raises ValueError (or OSError) when missing or not a usable ticker list."""
+    constituents = pd.read_csv(SAVED_TICKERS)
+    if "Ticker" not in constituents.columns:
+        raise ValueError("no Ticker column")
+    unique = constituents["Ticker"].dropna().astype(str).str.strip().replace("", pd.NA).dropna().nunique()
+    if unique < MIN_SAVED_TICKERS:
+        raise ValueError(f"only {unique} unique tickers, need at least {MIN_SAVED_TICKERS}")
     constituents.ticker_column = "Ticker"
     return constituents
 
@@ -74,7 +97,14 @@ def getTickers():
     try:
         return _tickers_from_wikipedia()
     except Exception as e:
-        log.warning(f"Wikipedia ticker list failed ({e}); using the snapshot {SNAPSHOT.name}")
+        log.warning(f"Wikipedia ticker list failed ({e})")
+    try:
+        saved = _tickers_from_saved()
+        saved_on = datetime.fromtimestamp(SAVED_TICKERS.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
+        log.warning(f"using the saved list {SAVED_TICKERS} from {saved_on}")
+        return saved
+    except Exception as e:
+        log.warning(f"saved ticker list {SAVED_TICKERS} not usable ({e}); using the snapshot {SNAPSHOT.name}")
         return _tickers_from_snapshot()
 
 
