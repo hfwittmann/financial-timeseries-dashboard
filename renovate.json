@@ -9,7 +9,7 @@
   },
   "packageRules": [
     {
-      "description": "Small updates merge by themselves once CI passes (both images built and smoke-tested as the server runs them, with a real data run; actionlint). Every update already waits 7 days after release (minimumReleaseAge). Major updates wait for Felix (as in arthought-blog, 2026-11-20)",
+      "description": "Small updates merge by themselves once CI passes (both images built and smoke-tested as the server runs them, with a real data run; actionlint). Every update already waits 7 days after release (minimumReleaseAge; the Python base image's digest 2 days, see its rule below). Major updates wait for Felix (as in arthought-blog, 2026-11-20)",
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "automerge": true,
       "automergeType": "pr"
@@ -34,6 +34,13 @@
       "automerge": true,
       "automergeType": "pr",
       "dependencyDashboardApproval": false
+    },
+    {
+      "description": "The Python base image can get a new digest several times a week, and each one restarts the wait, so with 7 days its update did not merge (#56: four digests from 2026-12-19 to 12-23). Its digest updates wait 2 days instead: long enough for a bad image to be withdrawn, short enough to fit between new digests",
+      "matchDatasources": ["docker"],
+      "matchDepNames": ["python"],
+      "matchUpdateTypes": ["digest"],
+      "minimumReleaseAge": "2 days"
     },
     {
       "description": "A new Python 3.x (the image and requires-python) can break code, though Renovate calls it minor: it waits for Felix",
