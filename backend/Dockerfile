@@ -1,7 +1,7 @@
 # Backend: FastAPI app and the daily 09:00 pipeline run, both under supervisord.
 # The code is inside the image; settings (PYTHONPATH) come from the environment at runtime, never
 # from a .env file.
-FROM python:3.14-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e
+FROM python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d /uv /usr/local/bin/uv
 
